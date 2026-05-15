@@ -1,0 +1,101 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <omp.h>
+
+using namespace std;
+
+
+vector<vector<int>> graph;
+vector<int> visited;
+
+
+void addEdge(int u, int v)
+{
+    graph[u].push_back(v);
+    graph[v].push_back(u); 
+}
+
+
+void parallelBFS(int startVertex)
+{
+    queue<int> q;
+
+    visited[startVertex] = 1;
+    q.push(startVertex);
+
+    cout << "\nBFS Traversal: ";
+
+ 
+    double startTime = omp_get_wtime();
+
+    while (!q.empty())
+    {
+        int current = q.front();
+        q.pop();
+
+        cout << current << " ";
+
+        #pragma omp parallel for
+        for (int i = 0; i < graph[current].size(); i++)
+        {
+            int neighbor = graph[current][i];
+
+         
+            #pragma omp critical
+            {
+                if (!visited[neighbor])
+                {
+                    visited[neighbor] = 1;
+                    q.push(neighbor);
+                }
+            }
+        }
+    }
+
+    // End time
+    double endTime = omp_get_wtime();
+
+    cout << "\nExecution Time: "
+         << endTime - startTime << " seconds\n";
+}
+
+int main()
+{
+    int vertices, edges;
+
+  
+    cout << "Enter number of vertices: ";
+    cin >> vertices;
+
+    cout << "Enter number of edges: ";
+    cin >> edges;
+
+   
+    graph.resize(vertices);
+    visited.resize(vertices, 0);
+
+    cout << "\nEnter edges (u v):\n";
+
+    
+    for (int i = 0; i < edges; i++)
+    {
+        int u, v;
+        cin >> u >> v;
+
+        addEdge(u, v);
+    }
+
+    int startVertex;
+
+    cout << "\nEnter starting vertex for BFS: ";
+    cin >> startVertex;
+
+
+    omp_set_num_threads(4);
+
+    
+    parallelBFS(startVertex);
+
+    return 0;
+}

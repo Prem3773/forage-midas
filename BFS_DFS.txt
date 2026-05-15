@@ -1,0 +1,157 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <stack>
+#include <omp.h>
+
+using namespace std;
+
+class Graph
+{
+    int vertices;
+    vector<vector<int>> adj;
+
+public:
+
+    Graph(int v)
+    {
+        vertices = v;
+        adj.resize(v);
+    }
+
+    void addEdge(int u, int v)
+    {
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+
+    void parallelBFS(int start)
+    {
+        vector<bool> visited(vertices, false);
+        queue<int> q;
+
+        visited[start] = true;
+        q.push(start);
+
+        cout << "\nParallel BFS Traversal: ";
+
+        double startTime = omp_get_wtime();
+
+        while (!q.empty())
+        {
+            int current;
+
+            #pragma omp critical
+            {
+                current = q.front();
+                q.pop();
+            }
+
+            cout << current << " ";
+
+            #pragma omp parallel for
+            for (int i = 0; i < adj[current].size(); i++)
+            {
+                int neighbor = adj[current][i];
+
+                #pragma omp critical
+                {
+                    if (!visited[neighbor])
+                    {
+                        visited[neighbor] = true;
+                        q.push(neighbor);
+                    }
+                }
+            }
+        }
+
+        double endTime = omp_get_wtime();
+
+        cout << "\nExecution Time: "
+             << endTime - startTime << " seconds\n";
+    }
+
+    void parallelDFS(int start)
+    {
+        vector<bool> visited(vertices, false);
+        stack<int> st;
+
+        st.push(start);
+
+        cout << "\nParallel DFS Traversal: ";
+
+        double startTime = omp_get_wtime();
+
+        while (!st.empty())
+        {
+            int current;
+
+            #pragma omp critical
+            {
+                current = st.top();
+                st.pop();
+            }
+
+            if (!visited[current])
+            {
+                visited[current] = true;
+
+                cout << current << " ";
+
+                #pragma omp parallel for
+                for (int i = 0; i < adj[current].size(); i++)
+                {
+                    int neighbor = adj[current][i];
+
+                    #pragma omp critical
+                    {
+                        if (!visited[neighbor])
+                        {
+                            st.push(neighbor);
+                        }
+                    }
+                }
+            }
+        }
+
+        double endTime = omp_get_wtime();
+
+        cout << "\nExecution Time: "
+             << endTime - startTime << " seconds\n";
+    }
+};
+
+int main()
+{
+    int vertices, edges;
+
+    cout << "Enter number of vertices: ";
+    cin >> vertices;
+
+    Graph g(vertices);
+
+    cout << "Enter number of edges: ";
+    cin >> edges;
+
+    cout << "\nEnter edges (u v):\n";
+
+    for (int i = 0; i < edges; i++)
+    {
+        int u, v;
+        cin >> u >> v;
+
+        g.addEdge(u, v);
+    }
+
+    int start;
+
+    cout << "\nEnter starting vertex: ";
+    cin >> start;
+
+    omp_set_num_threads(4);
+
+    g.parallelBFS(start);
+    g.parallelDFS(start);
+
+    return 0;
+}
